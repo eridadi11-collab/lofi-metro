@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171323">
+<meta name="description" content="Gece Hattı’nda bir pencere kenarı. Lo-fi müzik, Türkçe istasyon anonsları ve piksel piksel akan bir şehir.">
+<title>LoFi Metro · Gece Hattı</title>
+<link rel="icon" href="pixel/small.png"><link rel="apple-touch-icon" href="pixel/small.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="metro.css">
+</head>
+<body>
+<main aria-label="LoFi Metro">
+ <div id="viewport"><canvas id="scene" width="640" height="360" role="img" aria-label="M1 metrosunda pencere kenarı. Karşı koltukta uyuyan sarman bir kedi, sağda çift kapı, dışarıda ay ışığında bir şehir."></canvas></div>
+ <header class="ui">
+  <h1><img data-src="pixel/logo.png" alt="">LoFi Metro</h1>
+  <nav aria-label="Yolculuk">
+   <button data-panel="map" id="map" aria-label="Hat haritası" title="Hat haritası (H)"><i data-ico="route"></i><span>Hat haritası</span></button>
+   <button data-panel="mix" id="mix" title="Ses ve görüntü ayarları (A)" aria-label="Ses ve görüntü ayarları"><i data-ico="mix"></i></button>
+   <button id="full" title="Tam ekran (F)" aria-label="Tam ekran"><i data-ico="full"></i></button>
+  </nav>
+ </header>
+ <button class="ui hidden" id="reset"><i data-ico="fit"></i><span>Sığdır</span></button>
+ <div id="route" class="ui"><div class="mline"><span id="before"></span><span id="arrival"></span><span id="after"></span></div><div class="rail"><span id="dot"></span></div></div>
+ <button class="routeStatus" data-panel="map"><span class="chip">M1</span><span><small id="phase">Sonraki istasyon</small><strong id="station">Eski Liman</strong></span><i data-ico="route"></i></button>
+ <div class="player ui" role="region" aria-label="Müzik çalar">
+  <button id="about" data-panel="list" aria-label="Parça listesini aç">
+   <img id="art" data-src="pixel/cover0.png" alt="">
+   <span><b id="track">Gece Vardiyası</b><span class="meta"><span id="elapsed">0:00</span><span class="thin"> / </span><span id="duration">1:40</span></span></span>
+  </button>
+  <div class="transport">
+   <button id="prev" title="Önceki parça" aria-label="Önceki parça"><i data-ico="prev"></i></button>
+   <button id="play" aria-label="Yolculuğu sesli başlat" title="Yolculuğu sesli başlat (Boşluk)"><i data-ico="play"></i></button>
+   <button id="next" title="Sonraki parça" aria-label="Sonraki parça"><i data-ico="next"></i></button>
+  </div>
+  <div class="right">
+   <button id="mute" aria-label="Sesi kapat" title="Sesi kapat (M)"><i data-ico="speaker"></i></button>
+   <input type="range" aria-label="Ana ses" id="volume" value="78" min="0" max="100">
+   <button data-panel="list" id="list" aria-label="Çalma listesi" title="Çalma listesi (L)"><i data-ico="list"></i></button>
+  </div>
+  <input type="range" id="seek" aria-label="Parça konumu" min="0" max="1000" value="0">
+ </div>
+ <div id="toast" role="status"></div>
+ <div id="splash"><img data-src="pixel/logo.png" alt="">LoFi Metro</div>
+ <dialog id="drawer">
+  <div class="heading"><h2 id="heading"></h2><button id="close" aria-label="Kapat"><i data-ico="close"></i></button></div>
+  <section id="mapPanel" hidden>
+   <div class="where"><span class="chip">M1</span><div><b>Gece Hattı</b><small id="lineStatus"></small></div><h3 id="eta"></h3></div>
+   <div class="rows" id="stops"></div>
+   <button id="jump" class="bar"><i data-ico="forward"></i><span>Sonraki durağa yaklaş</span></button>
+   <p>Bir durağa dokunarak o istasyonun girişine geçebilirsin. Şafak Tepesi’nden sonra hat Ayışığı’na döner.</p>
+  </section>
+  <section id="mixPanel" hidden>
+   <h3>Dinleme modu</h3>
+   <div class="tabs" id="modes"><button>LoFi Metro</button><button>Saf Yolculuk</button><button>Saf Lo-Fi</button></div>
+   <div id="faders"></div>
+   <div class="rule"></div>
+   <div class="row"><h3>Yolculuk</h3><button id="pauseTrain" class="bar compact"></button></div>
+   <label class="row">Görüntü hızı<select id="fps"><option value="60">60 kare/sn</option><option value="30">30 kare/sn</option><option value="15">15 kare/sn</option></select></label>
+   <label class="row">Camdaki yağmur<select id="weather"><option value="auto">Hatta göre</option><option value="on">Açık</option><option value="off">Kapalı</option></select></label>
+   <label class="row">Kontrolleri gizle<input type="checkbox" id="hide"></label>
+   <label class="row">Hafif salınım<input type="checkbox" id="sway"></label>
+   <button class="bar" id="cinema"><i data-ico="cinema"></i>Sinema modu</button>
+   <p>Çift dokunarak veya iki parmakla görüntüyü büyüt. Sinema modundan çıkmak için ekrana dokun.</p>
+   <footer>LoFi Metro v0.1.0 · İlk Sefer<br><span id="offline"></span></footer>
+  </section>
+  <section id="listPanel" hidden>
+   <div class="row"><h3>8 parça · <span id="total"></span></h3><button id="shuffle" aria-label="Karışık çal" title="Karışık çal"><i data-ico="shuffle"></i></button></div>
+   <div id="tracks" class="rows"></div>
+   <p>Parçalar yumuşak geçişlerle devam eder. Yolculuğun hızı ve duraklar müzikten bağımsızdır.</p>
+  </section>
+ </dialog>
+</main>
+<script src="ride.js"></script><script src="sound.js"></script><script src="metro.js"></script>
+</body></html>
