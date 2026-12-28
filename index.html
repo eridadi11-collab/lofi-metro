@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#171323">
-<meta name="description" content="Gece Hattı’nda bir pencere kenarı. Lo-fi müzik, Türkçe istasyon anonsları ve piksel piksel akan bir şehir.">
+<meta name="description" content="Yaşayan Metro Dünyası’nda bir pencere kenarı. Lo-fi müzik, Türkçe istasyon anonsları ve piksel piksel akan bir şehir.">
 <title>LoFi Metro · Gece Hattı</title>
 <link rel="icon" href="pixel/small.png"><link rel="apple-touch-icon" href="pixel/small.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="metro.css">
 </head>
 <body>
 <main aria-label="LoFi Metro">
- <div id="viewport"><canvas id="scene" width="640" height="360" role="img" aria-label="M1 metrosunda pencere kenarı. Karşı koltukta uyuyan sarman bir kedi, sağda çift kapı, dışarıda ay ışığında bir şehir."></canvas></div>
+ <div id="viewport"><canvas id="scene" width="640" height="360" role="img" aria-label="M1 metrosunda pencere kenarı. Karşı koltukta uyuyan sarman bir kedi, sağda çift kapı, dışarıda saatle birlikte değişen bir şehir."></canvas></div>
  <header class="ui">
   <h1><img data-src="pixel/logo.png" alt="">LoFi Metro</h1>
   <nav aria-label="Yolculuk">
+   <button data-panel="world" id="sky" aria-label="Günün saati ve hava" title="Günün saati ve hava (D)"><i data-ico="sky"></i><span id="watch">23:00</span></button>
    <button data-panel="map" id="map" aria-label="Hat haritası" title="Hat haritası (H)"><i data-ico="route"></i><span>Hat haritası</span></button>
    <button data-panel="mix" id="mix" title="Ses ve görüntü ayarları (A)" aria-label="Ses ve görüntü ayarları"><i data-ico="mix"></i></button>
    <button id="full" title="Tam ekran (F)" aria-label="Tam ekran"><i data-ico="full"></i></button>
@@ -44,6 +45,24 @@
  <div id="splash"><img data-src="pixel/logo.png" alt="">LoFi Metro</div>
  <dialog id="drawer">
   <div class="heading"><h2 id="heading"></h2><button id="close" aria-label="Kapat"><i data-ico="close"></i></button></div>
+  <section id="worldPanel" hidden>
+   <div class="skyHeading"><div><h3 id="nowSky">Gece · Açık</h3><small>M1 · Gece Hattı</small></div><b id="nowTime">23:00</b></div>
+   <h3>Günün saati</h3>
+   <div id="time" class="choices">
+    <button data-value="auto">Döngü</button><button data-value="local">Cihaz saati</button>
+    <button data-value="0"><i class="period" style="background-position:0.0000% center"></i>Gece</button>
+    <button data-value="1"><i class="period" style="background-position:33.3333% center"></i>Şafak</button>
+    <button data-value="2"><i class="period" style="background-position:66.6667% center"></i>Gündüz</button>
+    <button data-value="3"><i class="period" style="background-position:100.0000% center"></i>Gün batımı</button>
+   </div>
+   <p>Döngüde 12 dakikada bir gün geçer. Sabit bir manzara için resimlerden birini seç.</p>
+   <h3>Hava</h3>
+   <div class="choices" id="weather">
+    <button data-value="auto">Otomatik</button><button data-value="clear">Açık</button>
+    <button data-value="rain">Yağmur</button><button data-value="snow">Kar</button><button data-value="fog">Sis</button>
+   </div>
+   <button class="bar" id="watchView">Manzaraya dön</button>
+  </section>
   <section id="mapPanel" hidden>
    <div class="where"><span class="chip">M1</span><div><b>Gece Hattı</b><small id="lineStatus"></small></div><h3 id="eta"></h3></div>
    <div class="rows" id="stops"></div>
@@ -54,15 +73,18 @@
    <h3>Dinleme modu</h3>
    <div class="tabs" id="modes"><button>LoFi Metro</button><button>Saf Yolculuk</button><button>Saf Lo-Fi</button></div>
    <div id="faders"></div>
+   <button id="restore">Varsayılan ses düzeylerine dön</button>
    <div class="rule"></div>
    <div class="row"><h3>Yolculuk</h3><button id="pauseTrain" class="bar compact"></button></div>
-   <label class="row">Görüntü hızı<select id="fps"><option value="60">60 kare/sn</option><option value="30">30 kare/sn</option><option value="15">15 kare/sn</option></select></label>
-   <label class="row">Camdaki yağmur<select id="weather"><option value="auto">Hatta göre</option><option value="on">Açık</option><option value="off">Kapalı</option></select></label>
+   <button class="row worldLink" data-panel="world"><i data-ico="sky"></i>Günün saati ve hava <span>›</span></button>
+   <label class="row">Görsel kalite<select id="quality"><option value="eco">Ekonomik</option><option value="balanced">Dengeli</option><option value="cinema">Sinematik</option></select></label>
+   <label class="row">Kare hızı sınırı<select id="fps"><option value="60">60 kare/sn</option><option value="30">30 kare/sn</option><option value="15">15 kare/sn</option></select></label>
+   <small class="rateText">Uyarlanabilir sınır · <span id="rate"></span></small>
    <label class="row">Kontrolleri gizle<input type="checkbox" id="hide"></label>
    <label class="row">Hafif salınım<input type="checkbox" id="sway"></label>
    <button class="bar" id="cinema"><i data-ico="cinema"></i>Sinema modu</button>
    <p>Çift dokunarak veya iki parmakla görüntüyü büyüt. Sinema modundan çıkmak için ekrana dokun.</p>
-   <footer>LoFi Metro v0.1.0 · İlk Sefer<br><span id="offline"></span></footer>
+   <footer>LoFi Metro v0.2.0 · Yaşayan Metro Dünyası<br><span id="offline"></span></footer>
   </section>
   <section id="listPanel" hidden>
    <div class="row"><h3>8 parça · <span id="total"></span></h3><button id="shuffle" aria-label="Karışık çal" title="Karışık çal"><i data-ico="shuffle"></i></button></div>
@@ -71,5 +93,5 @@
   </section>
  </dialog>
 </main>
-<script src="ride.js"></script><script src="sound.js"></script><script src="metro.js"></script>
+<script src="ride.js"></script><script src="sound.js"></script><script src="world.js"></script><script src="metro.js"></script>
 </body></html>

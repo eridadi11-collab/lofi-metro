@@ -6,7 +6,7 @@ const lengths=[100,104,108,105,100,110,101.2,104];
 class Soundtrack {
  constructor(){
   this.ac=null;this.buffers=new Map();this.mode=0;this.index=0;this.paused=true;this.pos=0;this.live=null;this.future=null;this.shuffled=false;this.muted=false;
-  this.queue=[];this.voices=new Set();this.locks=0;this.mix=[.78,.38,.29,.86];this.master=.80;this.duckTo=0;this.token=0;this.fxToken=0;
+  this.queue=[];this.voices=new Set();this.locks=0;this.mix=[.70,.55,.35,.45,.55];this.master=.80;this.duckTo=0;this.token=0;this.fxToken=0;
  }
  makeGain(level,target){const g=this.ac.createGain();g.gain.value=level;g.connect(target);return g}
  unlock(){
@@ -14,7 +14,7 @@ class Soundtrack {
    const AudioAPI=window.AudioContext||window.webkitAudioContext;
    if(!AudioAPI){notify('Bu tarayıcı Web Audio desteği sunmuyor.');return false}
    let a=this.ac=new AudioAPI();let master=this.main=this.makeGain(this.master,a.destination);
-   this.bus=[1,1,1,1].map(g=>this.makeGain(g,master));
+   this.bus=this.mix.map(()=>this.makeGain(0,master));this.acoustics();
    this.music=this.makeGain(1,this.bus[0]);
    this.loops={};this.update();this.prepareFX();
    this.maintain=setInterval(()=>this.schedule(),400);
@@ -32,9 +32,42 @@ class Soundtrack {
   })().catch(e=>{this.buffers.delete(id);throw e});
   this.buffers.set(id,p);return p;
  }
+ // Directional sources in the carriage. Speakers are slightly left of the
+ // doors. Early wall reflections and the back wall have separate paths.
+ pan(out,x){
+  if(!this.ac.createStereoPanner)return out;
+  const p=this.ac.createStereoPanner();p.pan.value=x;p.connect(out);return p
+ }
+ band(kind,f,q,out){
+  const b=this.ac.createBiquadFilter();b.type=kind;b.frequency.value=f;b.Q.value=q;b.connect(out);return b
+ }
+ acoustics(){
+  const a=this.ac,rail=this.bus[1];
+  const pa=this.band('highpass',225,.65,this.band('lowpass',3950,.54,this.pan(this.bus[3],-.18)));
+  this.pa=pa;
+  for(let [ms,gain,side] of [[33,.13,.44],[68,.102,-.6],[109,.074,.58],[168,.046,-.29],[231,.024,.3]]){
+   let d=a.createDelay(.5);d.delayTime.value=ms/1000;pa.connect(d);
+   d.connect(this.band('lowpass',2650-ms*4,.5,this.makeGain(gain,this.pan(this.bus[3],side))))
+  }
+  this.doors=this.pan(this.bus[4],.5);
+  this.traction=[[47,36,.042],[93,136,.013],[169,275,.004],[662,147,.006]].map(([low,span,level],n)=>{
+   const o=a.createOscillator(),g=this.makeGain(0,this.pan(rail,[0,-.22,.21,.19][n]));
+   o.frequency.value=low;o.connect(g);o.start();return {o,g,low,span,level}
+  });
+  this.passPan=this.pan(this.bus[2],.6);
+  this.trackFilter=this.band('lowpass',4600,.58,rail);
+  this.echo=this.makeGain(0,this.band('lowpass',1350,.65,this.pan(rail,.32)));
+  let d=a.createDelay(.3);d.delayTime.value=.092;d.connect(this.echo);this.bore=d;
+  this.lastJoint=-1;
+ }
  prepareFX(){
-  for(let [id,b] of [['rail',1],['platform',2],['rain',2]])this.load(id).then(buf=>{
-    let s=this.ac.createBufferSource(),g=this.makeGain(0,this.bus[b]);s.buffer=buf;s.loop=true;s.connect(g);s.start();this.loops[id]={s,g};
+  for(let [id,out] of [['rail',this.trackFilter],['platform',this.pan(this.bus[2],.38)],['rain',this.bus[2]]])this.load(id).then(buf=>{
+    let s=this.ac.createBufferSource(),g=this.makeGain(0,out);s.buffer=buf;s.loop=true;s.connect(g);s.start();this.loops[id]={s,g};
+    if(id==='rail'){
+     g.connect(this.bore);
+     const p=this.ac.createBufferSource(),f=this.makeGain(0,this.band('bandpass',620,.55,this.passPan));
+     p.buffer=buf;p.loop=true;p.playbackRate.value=1.54;p.connect(f);p.start(0,4.3);this.rush=f
+    }
   }).catch(()=>notify('Ortam kaydı açılamadı.'));
   for(let s of ['open','close'])this.load(s).catch(()=>{});
   this.prepareStop(ride.i)
@@ -49,17 +82,37 @@ class Soundtrack {
  }
  apply(s,wet,paused){
   if(!this.ac)return;
-  const {rail,rain,platform}=this.loops;
-  const amt=paused?0:1;
-  if(rail){this.smooth(rail.g,amt*(.05+s.speed**.8*(.64+s.tunnel*.27)),.17);rail.s.playbackRate.setTargetAtTime(.55+s.speed*.45,this.ac.currentTime,.15)}
-  if(rain)this.smooth(rain.g,amt*wet*(1-s.tunnel*.83)*(.65+s.door*.34),.4);
-  if(platform)this.smooth(platform.g,amt*s.door*(s.i===5?.57:1),.25);
-  if(this.duckTo&&this.ac.currentTime>=this.duckTo)this.restoreMusic();
+  const {rail,rain,platform}=this.loops,now=this.ac.currentTime;
+  const amt=paused?0:1,r=s.speed,k=s.tunnel;
+  if(rail){
+   this.smooth(rail.g,amt*(.016+r**.76*(.79+k*.12)),.17);
+   rail.s.playbackRate.setTargetAtTime(.5+r*.5,now,.15);
+   this.trackFilter.frequency.setTargetAtTime(1690+2720*r+1850*k,now,.31);
+   this.smooth(this.echo,.22*k,.38);
+   const p=limit((s.pass+640)/2620);
+   this.smooth(this.rush,amt*.7*Math.sin(p*Math.PI)**.6,.28);
+   if(this.passPan.pan)this.passPan.pan.setTargetAtTime(.86-1.72*p,now,.22);
+   // Rail joints follow travel distance, even while braking.
+   const joint=Math.floor((s.dist+41)/312);
+   if(amt&&r>.25&&joint!==this.lastJoint){
+    this.signal(now,84+r*20,.115,.029*r,this.bus[1]);
+    this.signal(now+.09/r,77+r*19,.128,.024*r,this.bus[1])
+   }
+   this.lastJoint=joint;
+  }
+  const braking=s.t<0&&s.t>=-12?Math.sin(r*Math.PI)**.68:0;
+  for(let [n,{o,g,low,span,level}] of this.traction.entries()){
+   o.frequency.setTargetAtTime(low+span*r+(n===3?Math.sin(now*4)*1.7:0),now,.12);
+   this.smooth(g,amt*level*(n===3?braking:(.09+.91*r**.55)*(r<1?1.12:.85)),.16)
+  }
+  if(rain)this.smooth(rain.g,amt*wet*(1-k*.92)*(.76+s.door*.26),.4);
+  if(platform)this.smooth(platform.g,amt*(.13*ease(1-s.to/550)*ease(s.from/530)+.94*s.door)*(s.i===5?.59:1),.25);
+  if(this.duckTo&&now>=this.duckTo)this.restoreMusic();
  }
  restoreMusic(){this.duckTo=0;this.smooth(this.music,1,.28)}
  stopFX(){this.fxToken++;for(const src of this.voices){try{src.stop()}catch{}}this.voices.clear();if(this.ac)this.restoreMusic()}
- signal(t,hz,d,vol){
-  let a=this.ac,o=a.createOscillator(),g=this.makeGain(0,this.bus[1]);o.type='sine';o.frequency.value=hz;o.connect(g);
+ signal(t,hz,d,vol,out=this.doors){
+  let a=this.ac,o=a.createOscillator(),g=this.makeGain(0,out);o.type='sine';o.frequency.value=hz;o.connect(g);
   g.gain.linearRampToValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.start(t);o.stop(t+d+.02);this.voices.add(o);o.onended=()=>this.voices.delete(o);
  }
@@ -70,14 +123,14 @@ class Soundtrack {
   if(key==='warn'){for(let j=0;j<3;j++)this.signal(at+j*.49,850,.32,.085);return}
   let spoken=key==='here'||key==='next',arrival=key==='here';
   if(spoken&&(this.mode===2||this.mix[3]===0))return;
-  if(key==='next'){this.signal(at,660,.5,.13);this.signal(at+.21,880,.56,.095)}
+  if(key==='next'){this.signal(at,660,.5,.092,this.pa);this.signal(at+.21,880,.56,.074,this.pa)}
   try{
    let v=await this.load(spoken?key+i:key);
    if(stamp!==this.fxToken||a.currentTime-at>1.5)return;
-   let s=a.createBufferSource(),g=this.makeGain(spoken?.86:.74,this.bus[spoken?3:1]);
+   let s=a.createBufferSource(),g=this.makeGain(spoken?1.25:.78,spoken?this.pa:this.doors);
    s.buffer=v;s.connect(g);
    let start=a.currentTime+(key==='next'?.62:arrival?.1:0);
-   if(spoken){this.smooth(this.music,.32,.12);this.duckTo=start+v.duration-.06;this.music.gain.setTargetAtTime(1,this.duckTo,.28)}
+   if(spoken){this.smooth(this.music,.69,.16);this.duckTo=start+v.duration-.06;this.music.gain.setTargetAtTime(1,this.duckTo,.28)}
    s.start(start);this.voices.add(s);s.onended=()=>this.voices.delete(s)
   }catch{notify('Bir ses kaydı yüklenemedi.')}
  }

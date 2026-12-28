@@ -1,27 +1,35 @@
-# LoFi Metro v0.1.0 · İlk Sefer
+# LoFi Metro v0.2.0 · Yaşayan Metro Dünyası
 
-**Oynat** düğmesine basınca trenin, müziğin ve anonsların sesi açılır. İlk görüntü Ayışığı ile Eski Liman arasındaki yolculuktan. Tren 30 saniye içinde Eski Liman’a varır. Normal tur 23 dakika 24 saniye sürer. Tren her istasyonda 18 saniye bekler. Yolculuk kendiliğinden tekrarlanır.
+Ortadaki **Oynat** düğmesiyle M1 Gece Hattı’na bin. İlk istasyon Eski Liman’a 30 saniye içinde varırsın. İlk yaklaşma anonsu yaklaşık 18. saniyede başlar. Vagon 18 saniye peronda bekler. Sekiz duraklık yolculuk 23 dakika 24 saniyede tamamlanır ve kendiliğinden yeniden başlar.
 
-## Nasıl kullanılır?
+## Pencere kenarı
 
-- **Hat haritası** üzerinden bir istasyona dokun. Tren o perona yaklaşık 14 saniye kala yolculuğa devam eder. Haritadaki sayaç önce varışa, peronda ise kalkışa kalan zamanı gösterir.
-- **Ses ve görüntü** menüsünde müzik, ray sesleri, çevre ve anonsları ayrı ayrı ayarla. Saf Yolculuk müziği kapatır. Saf Lo-Fi sadece parçaları çalar. Müziği duraklattığında metro ilerlemeye devam eder. Treni ayrıca duraklatabilirsin.
-- **Çalma listesi** için kapak resmine veya liste simgesine dokun. Zaman çubuğundan parça içinde ilerle. Parçalar yaklaşık beş saniye boyunca birbirinin üzerine yumuşakça karışır. İstasyonlar parça sırasını değiştirmez.
-- **Görüntü** için çift dokun veya iki parmağını aç. Dört kata kadar büyütebilir, tek parmakla kaydırabilirsin. Sığdır düğmesi ilk kadraja döner. Tam ekranı ve yatay görünümü dene. Kontroller gizlendiğinde ekrana bir kez dokun.
-- **Klavye** ile boşluk tuşu müziği, P treni, M tüm sesleri, F tam ekranı, C sinema modunu değiştirir. A ayarlar, H harita, L liste içindir. Sağ ve sol oklarla parçayı değiştir. + ve − ile yaklaş veya uzaklaş. 0 kadrajı sıfırlar. Esc açık paneli veya sinema modunu kapatır.
-- **Performans** için 30 kare/sn varsayılandır. Ayarlarda 15 ve 60 seçenekleri de var. Cihazın güç yönetimi, arka plandaki sesi sınırlayabilir. Sekme görünür değilken yolculuk görüntüsü ve istasyon saati bekletilir.
+- **Ay simgesi** günün saati ve hava panelini açar. Döngü saat 23.00’te başlar. On iki dakikada bir gün geçer. Cihaz saati seçeneği bulunduğun cihazın yerel saatine uyar. Gece, şafak, gündüz veya gün batımını sabitlemek için istediğin resme dokun.
+- **Hava** otomatikken güzergâh ve yolculuk süresiyle değişir. Açık, yağmur, kar ve sis seçenekleriyle kendi havanı seçebilirsin. Hava kurgusaldır. Peronlar ve tüneller örtülüdür. Dışarıdaki hava en iyi açık hatlarda görünür.
+- **Hat haritası** üzerinden bir istasyon seçince tren oraya yaklaşık 14 saniye kala yoluna devam eder. Parça kesilmez. Ayışığı, Eski Liman, Yağmur Meydanı, Kayıp Sokaklar, Saklı Bahçe, Gece Kütüphanesi, Sisli Köprü ve Şafak Tepesi boyunca farklı peronlar, yolcular ve ışıklar görürsün.
+- **Görüntüyü büyütmek** için manzaraya çift dokun, tekerleği kullan veya iki parmağını aç. Dört kata kadar yaklaşabilir, sürükleyerek kadrajı kaydırabilirsin. Sığdır düğmesi ilk kadraja döner. Küçük ekranlarda yatay görünümü dene. Sinema modundan çıkmak için manzaraya dokun.
 
-## GitHub Pages
+## Ses ve görüntü
 
-1. ZIP içeriğini ayrı bir depoda yayın klasörüne çıkar. Bu sürümde index.html doğrudan yayın klasörünün kökünde durur. audio ve pixel klasör adlarını koru.
-2. GitHub’da Add file → Upload files ile dosyaları ve klasörleri yükle. Yalnızca ZIP dosyasını yüklemek uygulamayı çalıştırmaz. Değişiklikleri kaydet.
-3. Settings → Pages üzerinden yayın dalını ve dosyaların bulunduğu kök klasörü seç. Derleme gerekmez.
-4. Yayın adresini HTTPS ile aç. Ayarların altında “Müzikler ve hat çevrimdışı hazır” görünene kadar bağlantıyı açık tut. Tarayıcı destekliyorsa uygulamayı ana ekrana ekle. Kurulduktan sonra ilk açılışı da bağlantı varken yap. Önbellek silinirse çevrimiçi olarak tekrar aç.
+- Başlangıçta müzik %70, metro ve ray %55, çevre %35, anonslar %45, kapılar %55 ve ana ses %80. Önceki sürümle aynı tarayıcı ve adreste kişiselleştirdiğin ayarlar korunur. Yeni dengeyi denemek için **Varsayılan ses düzeylerine dön** seçeneğini kullan.
+- **Saf Yolculuk** müziği kapatır. **Saf Lo-Fi** ile yalnızca müzik çalar. Oynatıcıdan müziği duraklattığında tren ilerler. Ayarlardan treni duraklattığında müzik devam eder. Sekme görünür değilken sahne ve yolculuk saati bekler. Cihazın güç yönetimi arka planda sesi kısıtlayabilir.
+- **Çalma listesi** için kapak resmine veya liste simgesine dokun. İlerleme çubuğundan parça içinde gezinebilirsin. Sonraki parça 4,8 saniyeye kadar yumuşak geçişle başlar.
+- **Görsel kalite** için Ekonomik 15, Dengeli 30, Sinematik 60 kare/sn sınırıyla başlar. Sınırı ayrıca değiştirebilirsin. Uzun süre düşük performans ölçülürse sistem parçacık ve yansıma yoğunluğunu azaltır. Yük düşünce kademeli olarak geri yükseltir. Kare hızı ekrana ve cihaza bağlıdır.
+- **Klavye** ile boşluk tuşu müziği, P treni, M tüm sesleri, F tam ekranı, C sinema modunu değiştirir. D saat ve hava, A ayarlar, H harita, L liste içindir. Sağ ve sol oklarla parçayı değiştir. + ve − ile yaklaş veya uzaklaş. 0 kadrajı sıfırlar. Esc açık paneli veya sinema modunu kapatır.
 
-Tek HTML dosyasında tüm içerik gömülüdür. Dosyayı doğrudan bir tarayıcıyla aç. Telefonda dosya önizleyicisi etkileşimleri engelliyorsa Pages sürümünü kullan.
+## GitHub Pages ve çevrimdışı kullanım
 
-## Sürüm içeriği
+1. ZIP paketini çıkar. Yayın klasörünün kökünde index.html, sw.js ve manifest.webmanifest bulunmalı. audio ve pixel klasörlerinin adlarını koru.
+2. Dosya ve klasörleri GitHub’da Add file → Upload files üzerinden yükle. Yayın için art klasörü gerekmez. Yalnızca kaynak çizimleri de arşivlemek istersen ekle.
+3. Settings → Pages bölümünden yayın dalını ve kök klasörü seç. Uygulama herhangi bir derleme istemez.
+4. Adresi HTTPS ile aç. Ses ve görüntü panelinde “Müzikler ve hat çevrimdışı hazır” mesajını bekle. Eski sürüm açık kaldıysa bağlantı varken sayfayı yenile. Desteklenen tarayıcılarda ana ekrana ekleyebilirsin. Önbelleği silersen tekrar çevrimiçi açman gerekir.
 
-Ayışığı, Eski Liman, Yağmur Meydanı, Kayıp Sokaklar, Saklı Bahçe, Gece Kütüphanesi, Sisli Köprü ve Şafak Tepesi. Sekiz özgün enstrümantal parça, Türkçe kurgu anons sesi, mekanik kapı, ray, peron ve yağmur sesleri için Sound ile üretilen kayıtlar düzenlenip dengelendi. Kapı uyarıları Web Audio ile zamanlanır. DM Sans yazı tipinin lisansı OFL.txt dosyasındadır.
+Tek HTML sürümünde tüm içerik gömülüdür. Dosyayı tarayıcıyla açabilirsin. Mobil dosya önizleyicisi JavaScript’i engelliyorsa kurulu web sürümünü tercih et.
 
-Piksel motoru 640 × 360 çözünürlükte çalışır. Yolculuğu ride.js, sesleri sound.js, katmanları ve kumandaları metro.js yönetir. Grafikler değiştirilecekse kaynak çizim kodu art klasöründedir. Node.js ile art klasöründen node engine.cjs komutunu çalıştırabilirsin. Ardından yayın klasöründen node art/offline.cjs ile önbellek listesini yenile. Bu iki adım yalnızca geliştirme için kullanılır.
+## Geliştirme
+
+640 × 360 piksel çözünürlüklü sanatı world.js, trenin rotasını ride.js, Web Audio ve çalma listesini sound.js, dokunmatik görünüm ve arayüzü metro.js yönetir. Çizimlerde özgün yapay zekâ görselleri, tek tek çizilmiş piksel öğeleri, hareketli nesneler ve ışık katmanları birlikte kullanıldı. v0.1.0’daki sekiz özgün müzik, kurgu Türkçe anonslar ve ortam kayıtları korunmuştur. DM Sans lisansı OFL.txt içindedir.
+
+- Rota ve görsel kontrolleri için Node.js ile proje kökünden `node art/tests.cjs` çalıştır.
+- Grafik katmanlarını yenilemek istersen art klasöründeki kaynak görselleri ve build.cjs dosyasını kullan. Node.js 24 ve sharp 0.35.6 ile test edildi. art klasöründen `node build.cjs` çalıştır. Paket, v0.1.0’dan korunan kapakları, simgeleri, köprüyü ve korkulukları hazır PNG olarak içerir.
+- Yayın dosyaları değiştiğinde yayın klasöründen `node art/offline.cjs` çalıştırıp sw.js dosyasını güncelle. Geliştirici araçları ve kaynak çizimler çevrimdışı uygulama önbelleğine girmez.
