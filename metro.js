@@ -30,7 +30,7 @@ const ride=new Journey(),snd=new Soundtrack(),can=$('scene'),ctx=can.getContext(
 ctx.imageSmoothingEnabled=false;
 let prefs={fps:30,quality:'balanced',time:'auto',hide:true,weather:'auto',sway:!matchMedia('(prefers-reduced-motion:reduce)').matches};
 try{
- const now=localStorage.getItem('lofi-metro-020');
+ const now=(localStorage.getItem('lofi-metro-021')||localStorage.getItem('lofi-metro-020'));
  const opts=JSON.parse(now||localStorage.getItem('lofi-metro-010')||'{}');
  for(let k in prefs)if(k in opts)prefs[k]=opts[k];
  if(!now){
@@ -43,9 +43,9 @@ try{
  }
  for(let k of ['master','mode','shuffled'])if(k in opts)snd[k]=opts[k]
 }catch{}
-function persist(){try{localStorage.setItem('lofi-metro-020',JSON.stringify({...prefs,mode:snd.mode,master:snd.master,mix:snd.mix,shuffled:snd.shuffled}))}catch{}}
+function persist(){try{localStorage.setItem('lofi-metro-021',JSON.stringify({...prefs,mode:snd.mode,master:snd.master,mix:snd.mix,shuffled:snd.shuffled}))}catch{}}
 let cinema=false,panel='',touched=performance.now(),ready=false,zoom=1,panX=0,panY=0,baseW=0,baseH=0;
-const images={},textureNames='bay0 bay1 bay2 bay3 rail bridge express tunnel cabin left right strap cat glass flare ferry cars block park walk folk blockDay parkDay tunnelDay expressDay'.split(' ');
+const images={},textureNames='bay0 bay1 bay2 bay3 rail bridge express tunnel cabin left right strap cat glass flare ferry cars block park walk folk animals people blockDay parkDay tunnelDay expressDay'.split(' ');
 async function loadPic(key){
  let img=new Image();img.src=url('pixel/'+key+'.png');await img.decode();images[key]=img
 }
@@ -111,7 +111,7 @@ viewport.onpointerup=e=>{
 };
 viewport.addEventListener('wheel',e=>{e.preventDefault();wake();enlarge(zoom*Math.exp(-e.deltaY*.0018),e.clientX,e.clientY)},{passive:false});
 $('reset').onclick=()=>enlarge(1);
-window.addEventListener('resize',fit);document.addEventListener('visibilitychange',()=>{lastFrame=performance.now();nextFrame=lastFrame;wake()});
+window.addEventListener('resize',fit);document.addEventListener('visibilitychange',()=>{lastFrame=performance.now();nextFrame=lastFrame;if(document.hidden)snd.presence?.stop();wake()});
 for(let name of ['pointerdown','pointermove','keydown','focusin'])document.addEventListener(name,wake,{passive:true});
 function paintRange(el,n){if(n!=null)el.value=n;el.style.setProperty('--percent',el.value/el.max*100+'%')}
 function on(key,fn){$(key).onclick=fn}
@@ -213,7 +213,7 @@ function build(){
   el.onclick=()=>{startRide();if(snd.mode===1)snd.mode=0;snd.queue=[];snd.select(i);applyMixer();closePanel()};$('tracks').append(el)
  });
  $('total').textContent=sec(Math.round(lengths.reduce((a,b)=>a+b,0)));
- ['Müzik','Metro ve ray','Çevre','Anonslar','Kapılar'].forEach((label,i)=>{
+ ['Müzik','Metro ve ray','Çevre','Anonslar','Kapılar','Yolcular','Hayvanlar'].forEach((label,i)=>{
   const el=document.createElement('label');el.innerHTML='<span>'+label+'</span><input aria-label="'+label+'" type="range" min="0" max="100"><output></output>';
   el.querySelector('input').oninput=e=>{snd.mix[i]=e.target.value/100;if(i===0&&snd.mode===1||i>0&&snd.mode===2)snd.mode=0;applyMixer()};$('faders').append(el)
  });
@@ -230,7 +230,7 @@ function build(){
   const mark=()=>children.forEach(b=>b.setAttribute('aria-pressed',String(prefs[key]===b.dataset.value)));
   children.forEach(b=>b.onclick=()=>{prefs[key]=b.dataset.value;mark();persist();wake()});mark()
  }
- on('restore',()=>{snd.mix=[.70,.55,.35,.45,.55];snd.mode=0;snd.master=.80;snd.muted=false;applyMixer();refresh()});
+ on('restore',()=>{snd.mix=[.70,.55,.35,.45,.55,.52,.46];snd.mode=0;snd.master=.80;snd.muted=false;applyMixer();refresh()});
  on('watchView',closePanel);
  $$('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));
  drawer.onclose=()=>{panel='';wake()};drawer.setAttribute('aria-labelledby','heading');

@@ -6,7 +6,7 @@ const lengths=[100,104,108,105,100,110,101.2,104];
 class Soundtrack {
  constructor(){
   this.ac=null;this.buffers=new Map();this.mode=0;this.index=0;this.paused=true;this.pos=0;this.live=null;this.future=null;this.shuffled=false;this.muted=false;
-  this.queue=[];this.voices=new Set();this.locks=0;this.mix=[.70,.55,.35,.45,.55];this.master=.80;this.duckTo=0;this.token=0;this.fxToken=0;
+  this.queue=[];this.voices=new Set();this.locks=0;this.mix=[.70,.55,.35,.45,.55,.52,.46];this.master=.80;this.duckTo=0;this.token=0;this.fxToken=0;
  }
  makeGain(level,target){const g=this.ac.createGain();g.gain.value=level;g.connect(target);return g}
  unlock(){
@@ -16,7 +16,7 @@ class Soundtrack {
    let a=this.ac=new AudioAPI();let master=this.main=this.makeGain(this.master,a.destination);
    this.bus=this.mix.map(()=>this.makeGain(0,master));this.acoustics();
    this.music=this.makeGain(1,this.bus[0]);
-   this.loops={};this.update();this.prepareFX();
+   this.loops={};this.update();this.prepareFX();this.presence=new SpatialPresence(this);
    this.maintain=setInterval(()=>this.schedule(),400);
   }
   if(this.ac.state!=='running')this.ac.resume().catch(()=>notify('Sesi açmak için oynat düğmesine dokun.'));
@@ -61,7 +61,7 @@ class Soundtrack {
   this.lastJoint=-1;
  }
  prepareFX(){
-  for(let [id,out] of [['rail',this.trackFilter],['platform',this.pan(this.bus[2],.38)],['rain',this.bus[2]]])this.load(id).then(buf=>{
+  for(let [id,out] of [['rail',this.trackFilter],['platform',this.band('lowpass',420,.66,this.pan(this.bus[2],.38))],['rain',this.bus[2]]])this.load(id).then(buf=>{
     let s=this.ac.createBufferSource(),g=this.makeGain(0,out);s.buffer=buf;s.loop=true;s.connect(g);s.start();this.loops[id]={s,g};
     if(id==='rail'){
      g.connect(this.bore);
@@ -106,11 +106,12 @@ class Soundtrack {
    this.smooth(g,amt*level*(n===3?braking:(.09+.91*r**.55)*(r<1?1.12:.85)),.16)
   }
   if(rain)this.smooth(rain.g,amt*wet*(1-k*.92)*(.76+s.door*.26),.4);
-  if(platform)this.smooth(platform.g,amt*(.13*ease(1-s.to/550)*ease(s.from/530)+.94*s.door)*(s.i===5?.59:1),.25);
+  if(platform)this.smooth(platform.g,amt*(life.active.some(p=>p.v===s.v&&['wait','phone','chat','walk','sit'].includes(p.type))?1:0)*(.05*ease(1-s.to/550)*ease(s.from/530)+.20*s.door),.25);
+  this.presence?.update(s,paused);
   if(this.duckTo&&now>=this.duckTo)this.restoreMusic();
  }
  restoreMusic(){this.duckTo=0;this.smooth(this.music,1,.28)}
- stopFX(){this.fxToken++;for(const src of this.voices){try{src.stop()}catch{}}this.voices.clear();if(this.ac)this.restoreMusic()}
+ stopFX(){this.presence?.stop();this.fxToken++;for(const src of this.voices){try{src.stop()}catch{}}this.voices.clear();if(this.ac)this.restoreMusic()}
  signal(t,hz,d,vol,out=this.doors){
   let a=this.ac,o=a.createOscillator(),g=this.makeGain(0,out);o.type='sine';o.frequency.value=hz;o.connect(g);
   g.gain.linearRampToValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);

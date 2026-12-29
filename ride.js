@@ -16,7 +16,7 @@ function motion(t,dur){
  return {speed,door,from,to:dist-from};
 }
 class Journey {
- constructor(){this.i=1;this.t=-30;this.newEvents();this.second=false;this.offset=-motion(this.t,legs[this.i]).from;this.clock=0;this.paused=false;this.started=false;}
+ constructor(){this.i=1;this.visit=1;this.previousVisit=0;this.t=-30;this.newEvents();this.second=false;this.offset=-motion(this.t,legs[this.i]).from;this.clock=0;this.paused=false;this.started=false;}
  newEvents(){
   this.expressTime=(this.i%2===0?48:81)+Math.random()*18-9;
   this.second=Math.random()<.49&&legs[this.i]-this.expressTime>62;
@@ -28,10 +28,10 @@ class Journey {
   const extra=this.second&&trav>this.expressTime+19;
   const pass=(trav-this.expressTime-(extra?36:0))*(extra?359:326);
 
-  return {...m,i,t,dist:this.offset+m.from,prev:(i+7)%8,tunnel,trav,pass,extra,special:this.special,eventTime:trav-this.eventAt,
+  return {...m,i,t,v:this.visit,pv:this.previousVisit,arrivalTime:this.clock-t,prevTime:this.clock-trav-dwell,dist:this.offset+m.from,prev:(i+7)%8,tunnel,trav,pass,extra,special:this.special,eventTime:trav-this.eventAt,
    phase:t>=16.71?'Kalkış':t>=14.4?'Kapılar kapanıyor':t>=1.25?'Kapılar açık':t>=0?'İstasyonda':t>=-12?'Yaklaşıyor':'Sonraki istasyon'};
  }
- jump(i){this.i=i;this.newEvents();this.t=-13.9;this.offset=-motion(this.t,legs[i]).from+911*i;this.paused=false;this.started=true}
+ jump(i){this.previousVisit=this.visit+1;this.visit+=2;this.i=i;this.newEvents();this.t=-13.9;this.offset=-motion(this.t,legs[i]).from+911*i;this.paused=false;this.started=true}
  advance(dt,emit){
   if(this.paused)return;
   this.clock+=dt;
@@ -44,7 +44,7 @@ class Journey {
   for(const [at,key] of [[-12.65,'next'],[0,'here'],[1.3,'open'],[12.5,'warn'],[14.6,'close']]){
    if(before<at&&this.t>=at)emit(key,this.i)
   }
-  if(this.t>=dwell){this.offset+=(legs[this.i]-brake)*maxSpeed;this.i=(this.i+1)%8;this.newEvents();this.t=this.t-dwell-legs[this.i];emit('leave',this.i)}
+  if(this.t>=dwell){this.offset+=(legs[this.i]-brake)*maxSpeed;this.previousVisit=this.visit;this.visit++;this.i=(this.i+1)%8;this.newEvents();this.t=this.t-dwell-legs[this.i];emit('leave',this.i)}
  }
 }
 if(typeof module!=='undefined')module.exports={Journey,motion,legs,stations,dwell};

@@ -173,10 +173,10 @@ function outside(s,t){
  }
  tile('rail',m*.93+24,0,.94);
 }
-function pedestrian(k,x,y,height,t,walk=false,mirror=false){
+function pedestrian(k,x,y,height,t,walk=false,mirror=false,phase=null){
  const w=walk?68:44,scale=height/96;
  if(x<-44||x>684)return;
- const f=walk?Math.floor(mod(t*10.2,10)):0, sx=walk?f*68:k*44,sy=walk?k*96:0;
+ const f=walk?Math.floor(mod(phase==null?t*10.2:phase,10)):0, sx=walk?f*68:k*44,sy=walk?k*96:0;
  const name=walk?'walk':'folk';
  const dx=walk?0:Math.round(.56*Math.sin(.91*t+k));
  ctx.save();ctx.translate(Math.round(x),Math.round(y));if(mirror)ctx.scale(-1,1);
@@ -192,7 +192,7 @@ function pedestrian(k,x,y,height,t,walk=false,mirror=false){
  }
  ctx.restore()
 }
-function station(i,x,t){
+function station(i,x,t,visit){
  const plate='stop'+i;
  if(!images[plate])return;
  const w=images[plate].width;
@@ -219,19 +219,33 @@ function station(i,x,t){
     let b=mod(t*7+u*24,140);
     rect(i===4?'#b8c076':'#edb683',left+65+u*81+Math.sin(u+t*.9)*9,73+b,2,1,.79)
   }
-  const crowd=[2,3,4,3,2,1,3,2][i];
-  for(let z=0;z<crowd;z++){
-   const x1=left+[262,532,674,138][z]+(i%3-1)*13;
-   const k=mod(i+z*2+j*3,8);pedestrian(k,x1,215+z%2*4,89-(k%3)*3,t)
-  }
-  if(world.level||i!==5){
-   const dir=i%2?1:-1;
-   const u=mod(360+i*88+t*53,1100)-160;
-   pedestrian(i%2,left+(dir===1?u:w-u),224,93,t,true,dir===1)
-  }
   crop('boards',0,120*i+20,226,100,center-113,35,226,100);
   if(j===0){rect('#18191f',left,43,9,285);rect('#8d7560',left+6,48,1,273)}
  }
+ // People and animals are drawn exactly once, after both platform tiles.
+ for(const p of life.active.filter(a=>a.v===visit).sort((a,b)=>a.y-b.y)){
+  const x=p.screenX,y=p.y;
+  if(x<-48||x>688)continue;
+  if(p.direction&&p.type!=='walk'){
+   const row={cat:0,dog:1,hen:2}[p.type];
+   const frame=p.moving?(row===2?[0,1,3,1][Math.floor(p.distance/4)%4]:Math.floor(p.distance/5)%4):(row===2?2:0);
+   ctx.save();ctx.translate(Math.round(x),y);if(p.direction===1)ctx.scale(-1,1);
+   rect('#181820',-17,-1,34,3,.48);
+   if(world.level){ctx.save();ctx.scale(1,-.48);crop('animals',frame*64,row*40,64,40,-32,-40,64,40,.18);ctx.restore()}
+   crop('animals',frame*64,row*40,64,40,-32,-40,64,40);ctx.restore();
+  }else if(p.type==='walk'){
+   pedestrian(p.k,x,y,92,t,true,p.direction===1,p.moving?p.distance/4.5:0);
+  }else if(p.type==='phone'||p.type==='sit'){
+   ctx.save();ctx.translate(Math.round(x),y);if(p.mirror)ctx.scale(-1,1);
+   rect('#12141b',-11,-1,22,2,.36);
+   if(world.level&&p.type!=='sit'){ctx.save();ctx.scale(1,-.45);crop('people',p.k*64,0,64,96,-32,-96,64,96,.18);ctx.restore()}
+   crop('people',p.k*64,0,64,96,-32,-96,64,96);
+   ctx.restore();
+  }else pedestrian(p.k,x,y,89-(p.k%3)*3,t+p.seed*31,false,p.mirror);
+ }
+ // Physical platform end pillar stays in front of the actors.
+ if(origin>-9&&origin<640){rect('#18191f',origin,43,9,285);rect('#8d7560',origin+6,48,1,273)}
+
 }
 function windowClip(slide){
  ctx.beginPath();
@@ -296,13 +310,14 @@ function draw(s){
  const sway=prefs.sway&&ride.started?s.speed:0;
  const bounce=Math.round((.59*Math.sin(t*1.38)+.19*Math.sin(t*3.32))*sway);
  ctx.save();ctx.fillStyle='#100e18';ctx.fillRect(0,0,640,360);ctx.translate(0,bounce);
+ life.sync(s,t,a);
  const near=s.to<812||s.from<1396;
  const covered=(s.to<=170&&images['stop'+s.i])||(s.from<=750&&images['stop'+s.prev]);
  if(!covered&&s.tunnel<.999)outside(s,t);
  if(s.tunnel>.001)tile(s.i%2===1?'tunnel':'tunnelDay',m*.91,44,s.tunnel);
  if(s.pass>-640&&s.pass<1980)sprite(s.extra||s.special===4?'expressDay':'express',-s.pass,48);
- if(s.from<1396)station(s.prev,-s.from,t);
- if(s.to<812)station(s.i,s.to,t);
+ if(s.from<1396)station(s.prev,-s.from,t,s.pv);
+ if(s.to<812)station(s.i,s.to,t,s.v);
  ctx.restore();
  ctx.save();ctx.beginPath();ctx.rect(452,50,174,276);ctx.clip();
  sprite('left',452-slide,50);sprite('right',539+slide,50);ctx.restore();
