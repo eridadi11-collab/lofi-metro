@@ -6,7 +6,7 @@ const weatherNames={auto:'Hat boyunca',clear:'Açık',rain:'Yağmur',snow:'Kar',
 const world={time:23,rain:0,snow:0,fog:0,kind:'clear',light:[1,0,0,0],sun:0,travel:0,
  level:1,started:false,fps:30,slow:0,quality:1,check:0,frames:0,drift:0,elapsed:0};
 function atmosphere(s,delta){
- const q=prefs.time, a=world,pr=prefs.quality;
+ const q=prefs.time, a=world,pr=prefs.quality; a.windDelta=delta;
  const hour=q==='local'?((Date.now()-new Date().getTimezoneOffset()*60000)/3600000)%24:
   q==='auto'?mod(23+a.elapsed/30,24):[0,6,13,18.8][Number(q)];
  let g=[0,0,0,0];
@@ -97,6 +97,11 @@ function outside(s,t){
     if(v<.27)rect('#fff1cf',x,60+v*124,1,1,b*b*.76*(1-day))
    }
   }
+  if(a.level&&wind.localStrength>.10)for(let j=0;j<30;j++){
+   const [u,v,r,z]=spark[j];const x=mod(u-offset+wind.precipOffset*.16*(.2+r),696);
+   const y=223+Math.floor(v*11),pulse=.35+.65*Math.sin(j*17+t*(.43+wind.strength*.75))**2;
+   rect(day>.5?'#adcbd0':'#c6aec7',x,y,2+Math.floor(z*6),1,wind.localStrength*pulse*.16)
+  }
   // Ferries and distant gulls move independently of the tracks.
   let boat=mod(373-m*.064-t*3.6,1070)-100;
   if(boat<640)sprite('ferry',boat,180+Math.sin(t*1.8)*.72);
@@ -131,6 +136,7 @@ function outside(s,t){
    if(bright<.998)tile(k,m*speed,39);
    tile(k+'Day',m*speed,39,bright);
    rect(park?'#ebd497':'#c6dbf4',0,39,640,205,day*.053);
+   if(park&&a.level)windFoliage('park',m*speed,39,bright);
    if(!park){
     for(let i=0;i<4;i++){
      let x=mod(829+i*392-m*.61-t*(65+i*7),1841)-110;
@@ -162,11 +168,12 @@ function outside(s,t){
   for(let j=0;j<[100,220,414][a.level];j++){
    let [u,y,z,v,r]=drops[j];
    if(z<a.rain){
-    let b=mod(y+t*(82+r*71),192),x=mod(u-a.drift*(60+v*36)-t*18,640);
-    rect('#cae6f2',x,b+49,1,3,.31*a.rain);rect('#cce2f7',x+1,b+46,1,3,.21*a.rain)
+    let b=mod(y+t*(82+r*71),192),x=mod(u-a.drift*(60+v*36)+wind.precipOffset*(.55+r*.45),640);
+    const slant=Math.round(wind.velocity/9-s.speed*2.4);
+    rect('#cae6f2',x,b+49,1,3,.31*a.rain);rect('#cce2f7',x-slant,b+46,1,3,.21*a.rain)
    }
    if(z<a.snow){
-    let x=mod(u-a.drift*(16+v*56)-t*4+Math.sin(r*75+t)*5,640), b=mod(y+t*(13+r*21),194);
+    let x=mod(u-a.drift*(16+v*56)+wind.precipOffset*(.8+v*.5)+Math.sin(r*75+t*(.8+wind.gust))*5,640), b=mod(y+t*(13+r*21),194);
     let w=v>.87?2:1;rect('#f4fafb',x,b+48,w,w,(.48+v*.52)*a.snow)
    }
   }
@@ -187,7 +194,8 @@ function pedestrian(k,x,y,height,t,walk=false,mirror=false,phase=null){
  if(walk)crop(name,sx,sy,w,96,-w*scale/2,-height,w*scale,height);
  else{
   const top=Math.round(55*scale);
-  crop(name,sx,sy,w,55,-w*scale/2+dx,-height,w*scale,top);
+  const breeze=Math.round(wind.direction*wind.localStrength*Math.sin(t*2.6+k)*.95);
+  crop(name,sx,sy,w,55,-w*scale/2+dx+breeze,-height,w*scale,top);
   crop(name,sx,sy+55,w,41,-w*scale/2,-height+top,w*scale,height-top)
  }
  ctx.restore()
@@ -215,13 +223,12 @@ function station(i,x,t,visit){
     let x1=left+233+u*23;
     rect('#bddef6',x1,97+mod(t*24+u*39,65),1,5,.34)
   }
-  if(i===4||i===7)for(let u=0;u<8;u++){
-    let b=mod(t*7+u*24,140);
-    rect(i===4?'#b8c076':'#edb683',left+65+u*81+Math.sin(u+t*.9)*9,73+b,2,1,.79)
-  }
+  if((i===4||i===7)&&world.level)windFoliage(plate,-left,43,0);
   crop('boards',0,120*i+20,226,100,center-113,35,226,100);
   if(j===0){rect('#18191f',left,43,9,285);rect('#8d7560',left+6,48,1,273)}
  }
+ // Behind the frontmost platform actors, without putting debris in the carriage.
+ renderWindDebris(visit,false);
  // People and animals are drawn exactly once, after both platform tiles.
  for(const p of life.active.filter(a=>a.v===visit).sort((a,b)=>a.y-b.y)){
   const x=p.screenX,y=p.y;
@@ -243,6 +250,7 @@ function station(i,x,t,visit){
    ctx.restore();
   }else pedestrian(p.k,x,y,89-(p.k%3)*3,t+p.seed*31,false,p.mirror);
  }
+ renderWindDebris(visit,true);
  // Physical platform end pillar stays in front of the actors.
  if(origin>-9&&origin<640){rect('#18191f',origin,43,9,285);rect('#8d7560',origin+6,48,1,273)}
 
@@ -311,6 +319,8 @@ function draw(s){
  const bounce=Math.round((.59*Math.sin(t*1.38)+.19*Math.sin(t*3.32))*sway);
  ctx.save();ctx.fillStyle='#100e18';ctx.fillRect(0,0,640,360);ctx.translate(0,bounce);
  life.sync(s,t,a);
+ // Wind simulation is monotonic per visit, even when the frame rate changes.
+ wind.step(s,a.windDelta||0,a,prefs.wind||'auto',ride.started,ride.paused,t);
  const near=s.to<812||s.from<1396;
  const covered=(s.to<=170&&images['stop'+s.i])||(s.from<=750&&images['stop'+s.prev]);
  if(!covered&&s.tunnel<.999)outside(s,t);
@@ -350,7 +360,7 @@ function draw(s){
  for(let [i,x] of [53,116,329,391].entries()){
   const brakeRock=s.t<0&&s.t>=-12?-2*Math.sin(-s.t*Math.PI/12):0;
   const accel=s.trav<12?2*Math.sin(s.trav*Math.PI/12):0;
-  const d=prefs.sway&&ride.started?Math.sin(t*2.37+i*.43)*s.speed*1.45+brakeRock+accel:0;
+  const d=prefs.sway&&ride.started?Math.sin(t*2.37+i*.43)*s.speed*1.45+brakeRock+accel+wind.direction*wind.localStrength*s.door*.8:0;
   if(Math.abs(d)<.54||a.level===0)sprite('strap',x-10,41);
   else for(let j=0;j<46;j+=2)crop('strap',0,j,22,2,x-10+Math.round(d*j/46),41+j,22,2)
  }

@@ -168,3 +168,6 @@ dialog,.heading{background-color:#1b1c25f7}
 @media(max-width:580px){#sky{padding:0}#watch{display:none}}
 @media(max-width:379px){.choices button{font-size:12px}nav{gap:3px}header button{min-width:34px}h1{font-size:17px}#map{padding:0}}
 @media(max-aspect-ratio:1/1){.quiet .routeStatus,.quiet #route,.quiet header{opacity:1!important;visibility:visible;pointer-events:auto}.quiet header{pointer-events:none}.quiet .player{opacity:1!important;visibility:visible;pointer-events:auto}.quiet{cursor:auto}.cinema header,.cinema .player,.cinema #route{opacity:0!important;visibility:hidden;pointer-events:none}}
+
+#windMode button{font-size:13px;min-height:40px;justify-content:center}
+#windStatus{font-size:12px;color:var(--muted);text-align:right;max-width:55%}

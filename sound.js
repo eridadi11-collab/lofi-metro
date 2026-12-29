@@ -6,7 +6,7 @@ const lengths=[100,104,108,105,100,110,101.2,104];
 class Soundtrack {
  constructor(){
   this.ac=null;this.buffers=new Map();this.mode=0;this.index=0;this.paused=true;this.pos=0;this.live=null;this.future=null;this.shuffled=false;this.muted=false;
-  this.queue=[];this.voices=new Set();this.locks=0;this.mix=[.70,.55,.35,.45,.55,.52,.46];this.master=.80;this.duckTo=0;this.token=0;this.fxToken=0;
+  this.queue=[];this.voices=new Set();this.locks=0;this.mix=[.70,.55,.35,.45,.55,.52,.46,.46];this.master=.80;this.duckTo=0;this.token=0;this.fxToken=0;
  }
  makeGain(level,target){const g=this.ac.createGain();g.gain.value=level;g.connect(target);return g}
  unlock(){
@@ -59,10 +59,22 @@ class Soundtrack {
   this.echo=this.makeGain(0,this.band('lowpass',1350,.65,this.pan(rail,.32)));
   let d=a.createDelay(.3);d.delayTime.value=.092;d.connect(this.echo);this.bore=d;
   this.lastJoint=-1;
+  // Wind Acoustic Engine: a moving external pressure field, plus a quiet
+  // cabin resonance path. A separate fader leaves music/rail levels intact.
+  const out=this.bus[7];let pan,hrtf=false;
+  try{pan=a.createPanner();pan.panningModel='HRTF';pan.distanceModel='inverse';pan.rolloffFactor=0;hrtf=true}
+  catch{pan=a.createStereoPanner?a.createStereoPanner():a.createGain()}
+  pan.connect(out);
+  const direct=this.makeGain(0,pan),air=this.band('lowpass',700,.55,direct);
+  const resonance=this.makeGain(0,out),bore=this.band('bandpass',145,.62,resonance);
+  const delay=a.createDelay(.25);delay.delayTime.value=.078;direct.connect(delay);delay.connect(this.band('lowpass',420,.6,this.makeGain(.13,out)));
+  this.windAcoustic={pan,hrtf,direct,air,resonance,bore};
+
  }
  prepareFX(){
-  for(let [id,out] of [['rail',this.trackFilter],['platform',this.band('lowpass',420,.66,this.pan(this.bus[2],.38))],['rain',this.bus[2]]])this.load(id).then(buf=>{
+  for(let [id,out] of [['rail',this.trackFilter],['platform',this.band('lowpass',420,.66,this.pan(this.bus[2],.38))],['rain',this.bus[2]],['wind',this.windAcoustic.air]])this.load(id).then(buf=>{
     let s=this.ac.createBufferSource(),g=this.makeGain(0,out);s.buffer=buf;s.loop=true;s.connect(g);s.start();this.loops[id]={s,g};
+    if(id==='wind')g.connect(this.windAcoustic.bore);
     if(id==='rail'){
      g.connect(this.bore);
      const p=this.ac.createBufferSource(),f=this.makeGain(0,this.band('bandpass',620,.55,this.passPan));
@@ -108,6 +120,22 @@ class Soundtrack {
   if(rain)this.smooth(rain.g,amt*wet*(1-k*.92)*(.76+s.door*.26),.4);
   if(platform)this.smooth(platform.g,amt*(life.active.some(p=>p.v===s.v&&['wait','phone','chat','walk','sit'].includes(p.type))?1:0)*(.05*ease(1-s.to/550)*ease(s.from/530)+.20*s.door),.25);
   this.presence?.update(s,paused);
+  if(this.loops.wind){
+   const w=this.windAcoustic,p=wind.localStrength;
+   const weather=wind.strength*wind.exposure*(1-k*.94),slip=wind.trainFlow;
+   this.smooth(this.loops.wind.g,amt,.25);
+   this.smooth(w.direct,amt*(weather*(.28+.69*s.door)+slip*.17)*(1-k*.55),.5);
+   this.smooth(w.resonance,amt*(.07*weather+.21*slip*(.65+k*.35))*(1-s.door*.65),.5);
+   w.air.frequency.setTargetAtTime(420+2100*s.door+weather*380+slip*170,now,.35);
+   w.bore.frequency.setTargetAtTime(120+slip*100+k*35,now,.5);
+   // Direction comes from the same smoothly varying vector as the debris.
+   let x=wind.direction*5.8+1.8*s.door,z=-3.8;
+   if(w.hrtf){
+    if(w.pan.positionX){w.pan.positionX.setTargetAtTime(x,now,.35);w.pan.positionY.setTargetAtTime(.3,now,.35);w.pan.positionZ.setTargetAtTime(z,now,.35)}
+    else w.pan.setPosition(x,.3,z)
+   }else if(w.pan.pan)w.pan.pan.setTargetAtTime(limit(x/7,-1,1),now,.35);
+   this.loops.wind.s.playbackRate.setTargetAtTime(.89+.20*p+.12*slip,now,.55);
+  }
   if(this.duckTo&&now>=this.duckTo)this.restoreMusic();
  }
  restoreMusic(){this.duckTo=0;this.smooth(this.music,1,.28)}
