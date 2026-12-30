@@ -6,7 +6,7 @@ const lengths=[100,104,108,105,100,110,101.2,104];
 class Soundtrack {
  constructor(){
   this.ac=null;this.buffers=new Map();this.mode=0;this.index=0;this.paused=true;this.pos=0;this.live=null;this.future=null;this.shuffled=false;this.muted=false;
-  this.queue=[];this.voices=new Set();this.locks=0;this.mix=[.70,.55,.35,.45,.55,.52,.46,.46];this.master=.80;this.duckTo=0;this.token=0;this.fxToken=0;
+  this.queue=[];this.voices=new Set();this.locks=0;this.mix=[.70,.55,.35,.45,.55,.52,.46,.46,.40,.37];this.master=.80;this.duckTo=0;this.token=0;this.fxToken=0;
  }
  makeGain(level,target){const g=this.ac.createGain();g.gain.value=level;g.connect(target);return g}
  unlock(){

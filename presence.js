@@ -1,12 +1,14 @@
 'use strict';
 // Binaural positioning, distance rolloff and early platform reflections.
 // Each audible source is tied to one persistent visual actor.
+const natureSlots={pigeon:0,sparrow:3,gull:6,crow:9,sweep:12,cricket:15};
+const voiceBus=v=>v==='murmur'?5:v==='sweep'?9:v in natureSlots?8:6;
 class SpatialPresence {
  constructor(snd){this.snd=snd;this.a=snd.ac;this.nodes=new Map();this.played=new Map();this.data=new Map();this.epoch=0;
-  for(const id of ['murmur','catcall','dogcall','hencall'])snd.load(id).then(b=>this.data.set(id,b)).catch(()=>{});
+  for(const id of ['murmur','catcall','dogcall','hencall','nature'])snd.load(id).then(b=>this.data.set(id,b)).catch(()=>{});
  }
  make(p){
-  const a=this.a, out=this.snd.bus[p.voice==='murmur'?5:6],gain=a.createGain();gain.gain.value=0;
+  const a=this.a, out=this.snd.bus[voiceBus(p.voice)],gain=a.createGain();gain.gain.value=0;
   let pan,hrtf=false;
   try{pan=a.createPanner();pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=1;pan.rolloffFactor=0;hrtf=true}
   catch{pan=a.createStereoPanner?a.createStereoPanner():a.createGain()}
@@ -29,7 +31,7 @@ class SpatialPresence {
   const columns=[[180,575],[195,575],[197,580],[212,578],[274,488],[218,580],[205,521],[530]][p.i];
   const behindPillar=columns.some(c=>Math.abs(mod(p.localX,780)-c)<18);
   const occlusion=(.21+.79*open*side)*(behindPillar?.61:1);
-  const atten=1/(1+(d/3.5)**1.65),base=p.voice==='murmur'?.72:.63;
+  const atten=1/(1+(d/3.5)**1.65),base=p.voice==='murmur'?.72:p.voice==='cricket'?.32:p.voice==='sweep'?.48:.63;
   n.gain.gain.setTargetAtTime(base*atten*occlusion,now,.14);
   n.filter.frequency.setTargetAtTime((530+2450*open*side)*(behindPillar?.68:1),now,.17);
   if(n.hrtf){
@@ -47,23 +49,23 @@ class SpatialPresence {
  update(s,paused){
   const snd=this.snd;
   if(paused||snd.mode===2||snd.muted||!snd.master){if(this.nodes.size)this.stop();return}
-  const candidates=life.active.filter(p=>p.voice&&(p.voice==='murmur'||p.call)&&p.t>=-10&&p.t<28&&p.screenX>-230&&p.screenX<870&&snd.mix[p.voice==='murmur'?5:6]>0)
+  const candidates=[...life.active,...nature.active,...nature.sources].filter(p=>p.voice&&(p.voice==='murmur'||p.call)&&p.t>=-10&&p.t<28&&p.screenX>-230&&p.screenX<870&&snd.mix[voiceBus(p.voice)]>0)
     .sort((a,b)=>Math.abs(a.screenX-350)-Math.abs(b.screenX-350)).slice(0,world.level===0?3:5);
   const active=new Set(candidates.map(p=>p.id));
   for(const [id,n] of this.nodes)if(!active.has(id))this.release(n);
   for(const p of candidates){
-   const kind=p.voice==='murmur'?'murmur':({cat:'catcall',dog:'dogcall',hen:'hencall'}[p.voice]);
+   const kind=p.voice in natureSlots?'nature':p.voice==='murmur'?'murmur':({cat:'catcall',dog:'dogcall',hen:'hencall'}[p.voice]);
    const b=this.data.get(kind);if(!b)continue;
    let n=this.nodes.get(p.id);if(!n)n=this.make(p);this.move(n,p,s);
    let elapsed=p.t-p.start;if(elapsed<0||n.source)continue;
    let cycle=Math.floor(elapsed/p.gap),phase=elapsed-cycle*p.gap;
-   const duration=p.voice==='murmur'?Math.min(2.7+p.seed*1.8,b.duration):Math.min(2.0,b.duration);
+   const duration=p.voice==='murmur'?Math.min(2.7+p.seed*1.8,b.duration):p.voice in natureSlots?2.65:Math.min(2.0,b.duration);
    const key=p.id+':'+cycle;
    if(phase>duration-.3||this.played.has(key))continue;
    this.played.set(key,p.v);
    const src=this.a.createBufferSource(),fade=this.a.createGain(),now=this.a.currentTime;
-   src.buffer=b;src.playbackRate.value=.91+p.seed*.16;src.connect(fade);fade.connect(n.filter);
-   const offset=p.voice==='murmur'?Math.min(Math.max(0,b.duration-duration-.08),p.voiceOffset+(cycle%3)*1.53):0;
+   src.buffer=b;src.playbackRate.value=p.voice in natureSlots?1:.91+p.seed*.16;src.connect(fade);fade.connect(n.filter);
+   const offset=p.voice in natureSlots?natureSlots[p.voice]:p.voice==='murmur'?Math.min(Math.max(0,b.duration-duration-.08),p.voiceOffset+(cycle%3)*1.53):0;
    const remaining=Math.min(duration-phase,b.duration-offset-phase);
    if(remaining<.2)continue;
    fade.gain.setValueAtTime(0,now);fade.gain.linearRampToValueAtTime(1,now+.18);fade.gain.setValueAtTime(1,now+Math.max(.18,remaining-.21));fade.gain.linearRampToValueAtTime(0,now+remaining);

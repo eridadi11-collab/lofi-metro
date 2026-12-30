@@ -1,4 +1,4 @@
-# LoFi Metro v0.2.2 · Rüzgârın İzleri
+# LoFi Metro v0.2.4 · Şehrin Nabzı
 
 Ortadaki **Oynat** düğmesiyle M1 Gece Hattı’na bin. İlk istasyon Eski Liman’a 30 saniye içinde varırsın. İlk yaklaşma anonsu yaklaşık 18. saniyede başlar. Vagon 18 saniye peronda bekler. Sekiz duraklık yolculuk 23 dakika 24 saniyede tamamlanır ve kendiliğinden yeniden başlar.
 
@@ -8,6 +8,19 @@ Ortadaki **Oynat** düğmesiyle M1 Gece Hattı’na bin. İlk istasyon Eski Lima
 - **Hava** otomatikken güzergâh ve yolculuk süresiyle değişir. Açık, yağmur, kar ve sis seçenekleriyle kendi havanı seçebilirsin. Hava kurgusaldır. Peronlar ve tüneller örtülüdür. Dışarıdaki hava en iyi açık hatlarda görünür.
 - **Hat haritası** üzerinden bir istasyon seçince tren oraya yaklaşık 14 saniye kala yoluna devam eder. Parça kesilmez. Ayışığı, Eski Liman, Yağmur Meydanı, Kayıp Sokaklar, Saklı Bahçe, Gece Kütüphanesi, Sisli Köprü ve Şafak Tepesi boyunca farklı peronlar, yolcular ve ışıklar görürsün.
 - **Görüntüyü büyütmek** için manzaraya çift dokun, tekerleği kullan veya iki parmağını aç. Dört kata kadar yaklaşabilir, sürükleyerek kadrajı kaydırabilirsin. Sığdır düğmesi ilk kadraja döner. Küçük ekranlarda yatay görünümü dene. Sinema modundan çıkmak için manzaraya dokun.
+
+## Şehrin Nabzı · v0.2.4
+
+- Yeni eklemli yürüyüş: kişi konumundan bağımsız kare döngüsü yerine adım uzunluğu ve hız eşleşir. Bir ayak basarken diğeri salınır; normal yürüyenler yapay duraklamaz, platform sonunda yumuşakça yavaşlar. Kadın ve erkek karakter için geçerli.
+- Binaların bazı pencerelerindeki ışıklar zamanla geçişli açılıp kapanır; nadiren televizyon renkleri ve içerideki gölgeler değişir.
+- Bazı istasyon ziyaretlerinde temizlik çalışanı, güvenlik görevlisi ya da görevli bulunur. Temizlik sesi konuma ve kapı açıklığına göre değişir. Ses panelinde İstasyon seviyesi ayrıdır.
+
+## Doğanın Nefesi · v0.2.3
+
+- Güvercin, serçe, martı ve karga farklı istasyonlarda, saate ve havaya bağlı görünür; yere konmuş kuşlar zaman zaman havalanır. Kuşlar kadrajdan çıkınca hemen başa dönmez.
+- Nadir güve ve ateşböceği hareketleri, rüzgâr ve günün saatine bağlıdır.
+- Yağmur zemini ıslatır; yağış bitince yavaşça kurur. Perondaki küçük su birikintileri ışığı yansıtır, damlalar halkalar oluşturur. Sokakta ıslak zemin yansımaları bulunur. Zeminin durumu hava panelindedir.
+- Doğa için ayrı ses seviyesi. Kuş sesleri, cırcır böceği ve süpürme efektleri üretim ve özgün ses senteziyle hazırlanmıştır. Bunlar gerçek hayvan alan kayıtları değildir.
 
 ## Rüzgârın İzleri · v0.2.2
 
@@ -25,7 +38,7 @@ Ortadaki **Oynat** düğmesiyle M1 Gece Hattı’na bin. İlk istasyon Eski Lima
 
 ## Ses ve görüntü
 
-- Başlangıçta müzik %70, metro ve ray %55, çevre %35, anonslar %45, kapılar %55, yolcular %52, hayvanlar %46, rüzgâr %46 ve ana ses %80. Önceki sürümle aynı tarayıcı ve adreste kişiselleştirdiğin ayarlar korunur. Yeni dengeyi denemek için **Varsayılan ses düzeylerine dön** seçeneğini kullan.
+- Başlangıçta müzik %70, metro ve ray %55, çevre %35, anonslar %45, kapılar %55, yolcular %52, hayvanlar %46, rüzgâr %46, doğa %40, istasyon %37 ve ana ses %80. Önceki sürümle aynı tarayıcı ve adreste kişiselleştirdiğin ayarlar korunur. Yeni dengeyi denemek için **Varsayılan ses düzeylerine dön** seçeneğini kullan.
 - **Saf Yolculuk** müziği kapatır. **Saf Lo-Fi** ile yalnızca müzik çalar. Oynatıcıdan müziği duraklattığında tren ilerler. Ayarlardan treni duraklattığında müzik devam eder. Sekme görünür değilken sahne ve yolculuk saati bekler. Cihazın güç yönetimi arka planda sesi kısıtlayabilir.
 - **Çalma listesi** için kapak resmine veya liste simgesine dokun. İlerleme çubuğundan parça içinde gezinebilirsin. Sonraki parça 4,8 saniyeye kadar yumuşak geçişle başlar.
 - **Görsel kalite** için Ekonomik 15, Dengeli 30, Sinematik 60 kare/sn sınırıyla başlar. Sınırı ayrıca değiştirebilirsin. Uzun süre düşük performans ölçülürse sistem parçacık ve yansıma yoğunluğunu azaltır. Yük düşünce kademeli olarak geri yükseltir. Kare hızı ekrana ve cihaza bağlıdır.
@@ -42,7 +55,7 @@ Tek HTML sürümünde tüm içerik gömülüdür. Dosyayı tarayıcıyla açabil
 
 ## Geliştirme
 
-640 × 360 piksel çözünürlüklü sanatı world.js, trenin rotasını ride.js, kalıcı peron canlılarını life.js, rüzgâr ve parçacık fiziğini wind.js, konumsal sesleri presence.js, Web Audio ve çalma listesini sound.js, dokunmatik görünüm ve arayüzü metro.js yönetir. Çizimlerde özgün yapay zekâ görselleri, tek tek çizilmiş piksel öğeleri, hareketli nesneler ve ışık katmanları birlikte kullanıldı. v0.1.0’daki sekiz özgün müzik, kurgu Türkçe anonslar ve ortam kayıtları korunmuştur. DM Sans lisansı OFL.txt içindedir.
+640 × 360 piksel çözünürlüklü sanatı world.js, trenin rotasını ride.js, kalıcı peron canlılarını life.js, rüzgâr ve parçacık fiziğini wind.js, doğa ve yaşayan binaları world.js, konumsal sesleri presence.js, Web Audio ve çalma listesini sound.js, dokunmatik görünüm ve arayüzü metro.js yönetir. Çizimlerde özgün yapay zekâ görselleri, tek tek çizilmiş piksel öğeleri, hareketli nesneler ve ışık katmanları birlikte kullanıldı. v0.1.0’daki sekiz özgün müzik, kurgu Türkçe anonslar ve ortam kayıtları korunmuştur. DM Sans lisansı OFL.txt içindedir.
 
 - Rota ve görsel kontrolleri için Node.js ile geliştirme deposunda `node art/tests.cjs` çalıştır.
 - Geliştirme deposunda grafik katmanlarını yenilemek istersen art klasöründeki kaynak görselleri ve build.cjs dosyasını kullan. Node.js 24 ve sharp 0.35.6 ile test edildi. art klasöründen `node build.cjs` çalıştır. Paket, v0.1.0’dan korunan kapakları, simgeleri, köprüyü ve korkulukları hazır PNG olarak içerir.

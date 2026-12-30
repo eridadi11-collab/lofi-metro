@@ -32,8 +32,8 @@ class PlatformLife {
      add('sit',tile+bench+range(-22,25),[195,202,199,198,198,197,198,200][i],{k:rand()<.5?2:3,mirror:rand()<.5});
     }
     if(rand()<.83){
-     const direction=rand()<.5?-1:1,speed=range(19,39);
-     add('walk',tile+range(95,690),217,{direction,speed,k:tile?1-walkStyle:walkStyle,stopAt:range(5,16),rest:range(1.1,4.5)});
+     const direction=rand()<.5?-1:1,speed=range(22,37);
+     add('walk',tile+range(95,690),217,{direction,speed,k:tile?1-walkStyle:walkStyle,stopAt:range(5,16),rest:0});
     }
    }
   }
@@ -46,6 +46,11 @@ class PlatformLife {
    add(kind,range(215,625),wet?204:211,{direction,speed:range(kind==='dog'?15:8,kind==='dog'?24:kind==='cat'?17:12)*(wet?.8:1),
     stopAt:range(3,10),rest:range(2.3,7),voice:kind,start:range(2,12),gap:100,voiceOffset:0,call:rand()<.36});
   }
+  const employeeRoll=rand(),worker=employeeRoll<.075?'cleaner':employeeRoll<.13?'guard':employeeRoll<.18?'attendant':null;
+  if(worker){
+   const k={cleaner:0,guard:1,attendant:2}[worker],x=range(250,650),direction=rand()<.5?-1:1;
+   add('worker',x,209,{k,job:worker,mirror:rand()<.5, ...(worker==='guard'?{direction,speed:range(15,23),stopAt:100,rest:0}:worker==='cleaner'?{voice:'sweep',start:range(2,5),gap:range(8,13),call:true}: {})});
+  }
   return {i,v,arrival,actors};
  }
  sync(s,clock,w){
@@ -57,17 +62,21 @@ class PlatformLife {
    if(!this.visits.has(v))this.visits.set(v,this.make(i,v,arrival,w));
    const visit=this.visits.get(v),t=clock-visit.arrival;
    for(const a of visit.actors){
-    let x=a.x,distance=0,moving=false;
+    let x=a.x,distance=0,moving=false,velocity=0,gait=0;
     if(a.direction){
-     const age=Math.max(0,t+13),pause=a.stopAt+13;
-     const motionAge=age-Math.min(a.rest,Math.max(0,age-pause));
-     const raw=a.x+a.direction*a.speed*motionAge;
-     x=Math.max(35,Math.min(1525,raw));
-     distance=Math.abs(x-a.x);
-     moving=age>0&&!(age>=pause&&age<pause+a.rest)&&raw>35&&raw<1525;
+     if(a.type==='walk'||a.type==='worker'){
+      const move=walkingMotion(a,t+13);
+      x=move.x;distance=move.distance;velocity=move.velocity;moving=velocity>.15;gait=move.gait;
+     }else{
+      const age=Math.max(0,t+13),pause=a.stopAt+13;
+      const motionAge=age-Math.min(a.rest,Math.max(0,age-pause));
+      const raw=a.x+a.direction*a.speed*motionAge;
+      x=Math.max(35,Math.min(1525,raw));distance=Math.abs(x-a.x);
+      moving=age>0&&!(age>=pause&&age<pause+a.rest)&&raw>35&&raw<1525;
+     }
     }
     // Offscreen paths stop at the ends of the physical platform.
-    this.active.push({...a,t,localX:x,screenX:origin+x,origin,distance,moving});
+    this.active.push({...a,t,localX:x,screenX:origin+x,origin,distance,moving,velocity,gait});
    }
   }
   for(let v of this.visits.keys())if(v!==s.v&&v!==s.pv)this.visits.delete(v);
@@ -75,4 +84,35 @@ class PlatformLife {
  }
 }
 const life=new PlatformLife();
-if(typeof module!=='undefined')module.exports={PlatformLife};
+// Integrated smoothstep velocity: both speed and acceleration change
+// continuously. A walker normally does not pause. At a planned stop or the
+// end of the platform, brake over a natural short step and retain gait phase.
+function walkingMotion(a,age){
+ const speed=a.speed,ramp=.92,brake=.92;
+ const maxDistance=a.direction===1?1525-a.x:a.x-35;
+ const easeInt=u=>u*u*u-.5*u*u*u*u;
+ const rise=t=>t<=0?0:t<ramp?ramp*easeInt(t/ramp):t-ramp/2;
+ const fall=t=>t<=0?0:t<brake?brake*(t/brake-easeInt(t/brake)):brake/2;
+ const shift=(t,start)=>t-start;
+ const E=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
+ let t=Math.max(0,age),d=rise(t),v=E(t/ramp);
+ if(a.rest>0){
+  const stop=a.stopAt+13-brake;
+  const u=shift(t,stop);
+  if(u>0){const startD=rise(stop),resume=u-brake-a.rest;
+   d=startD+fall(u)+rise(resume);v=1-E(u/brake)+E(resume/ramp);
+  }
+ }
+ let dist=d*speed,velocity=v*speed;
+ // Soft approach to the physical endpoint instead of an abrupt clamp.
+ const buffer=brake*speed;
+ const edge=maxDistance-buffer/2;
+ if(dist>edge&&edge>0){
+  const q=Math.min(brake,(dist-edge)/speed);
+  dist=edge+fall(q)*speed;velocity*=1-E(q/brake);
+ }
+ if(dist>=maxDistance){dist=maxDistance;velocity=0}
+ const gait=dist/(a.type==='worker'?34:36);
+ return {x:a.x+a.direction*dist,distance:dist,velocity,gait};
+}
+if(typeof module!=='undefined')module.exports={PlatformLife,walkingMotion};
